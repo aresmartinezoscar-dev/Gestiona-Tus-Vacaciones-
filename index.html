@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planificador de Vacaciones 2026</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --festivo-color: #ef4444;
+            --vacaciones-color: #10b981;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 30px;
+        }
+
+        /* Panel de Control Superior */
+        .dashboard {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        input[type="number"] {
+            width: 60px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .stats {
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 8px;
+            background: #f1f5f9;
+        }
+
+        .stats span {
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        /* Switch para Festivos */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1;
+            transition: .3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Grid del Calendario */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .month-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .month-name {
+            text-align: center;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 0;
+            margin-bottom: 15px;
+            text-transform: capitalize;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            text-align: center;
+        }
+
+        .day-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #64748b;
+            padding-bottom: 5px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+
+        .day:hover:not(.empty) {
+            background-color: #e2e8f0;
+        }
+
+        .day.empty {
+            cursor: default;
+        }
+
+        /* Estilos de estados de los días */
+        .day.vacacion {
+            background-color: var(--vacaciones-color) !important;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Círculo indicador de festivos */
+        .show-festivos .day.festivo::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background-color: var(--festivo-color);
+            border-radius: 50%;
+            bottom: 4px;
+        }
+        
+        .show-festivos .day.festivo {
+            color: var(--festivo-color);
+            font-weight: 600;
+        }
+
+        /* Si es festivo Y vacación, adaptamos el puntito para que se vea */
+        .show-festivos .day.festivo.vacacion::after {
+            background-color: white;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .control-group, .stats {
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Planificador de Vacaciones 2026</h1>
+
+    <div class="dashboard">
+        <div class="control-group">
+            <label for="total-days">Días totales disponibles:</label>
+            <input type="number" id="total-days" value="22" min="0" max="365">
+        </div>
+
+        <div class="control-group">
+            <label>Mostrar Festivos España:</label>
+            <label class="switch">
+                <input type="checkbox" id="toggle-festivos" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="stats">
+            Seleccionados: <span id="selected-count">0</span> / <span id="max-days-display">22</span>
+        </div>
+        
+        <div class="stats" style="background-color: #e0f2fe;">
+            Disponibles: <span id="remaining-count" style="color: #0369a1;">22</span>
+        </div>
+    </div>
+
+    <div id="calendar" class="calendar-grid show-festivos"></div>
+</div>
+
+<script>
+    // Año de planificación
+    const YEAR = 2026;
+
+    // Festivos Nacionales de España para 2026 (Formato: 'MM-DD')
+    // Nota: Estos son los festivos comunes e inamovibles habituales a nivel nacional.
+    const festivos2026 = [
+        '01-01', // Año Nuevo
+        '01-06', // Epifanía del Señor (Reyes)
+        '04-02', // Jueves Santo (Suele ser nacional/sustituible, muy común)
+        '04-03', // Viernes Santo
+        '05-01', // Fiesta del Trabajo
+        '08-15', // Asunción de la Virgen
+        '10-12', // Fiesta Nacional de España
+        '11-01', // Todos los Santos
+        '12-06', // Día de la Constitución Española
+        '12-08', // Inmaculada Concepción
+        '12-25'  // Natividad del Señor (Navidad)
+    ];
+
+    const nombresMeses = [
+        "enero", "febrero", "marzo", "abril", "mayo", "junio", 
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+    ];
+
+    const diasSemana = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+
+    // Estado de la aplicación
+    let diasSeleccionados = new Set(); // Guardará strings en formato 'MM-DD'
+    let maxDias = 22;
+
+    // Elementos del DOM
+    const calendarContainer = document.getElementById('calendar');
+    const totalDaysInput = document.getElementById('total-days');
+    const selectedCountSpan = document.getElementById('selected-count');
+    const maxDaysDisplay = document.getElementById('max-days-display');
+    const remainingCountSpan = document.getElementById('remaining-count');
+    const toggleFestivos = document.getElementById('toggle-festivos');
+
+    // Inicializar la aplicación
+    function init() {
+        maxDias = parseInt(totalDaysInput.value) || 0;
+        
+        // Listeners
+        totalDaysInput.addEventListener('input', cambiarDiasMaximos);
+        toggleFestivos.addEventListener('change', (e) => {
+            if(e.target.checked) {
+                calendarContainer.classList.add('show-festivos');
+            } else {
+                calendarContainer.classList.add('show-festivos'); // Alternar clase css
+                calendarContainer.classList.toggle('show-festivos', e.target.checked);
+            }
+        });
+
+        renderCalendario();
+        actualizarContadores();
+    }
+
+    function cambiarDiasMaximos() {
+        maxDias = parseInt(totalDaysInput.value) || 0;
+        maxDaysDisplay.textContent = maxDias;
+        
+        // Si el nuevo máximo es menor que los días ya seleccionados, avisamos
+        if (diasSeleccionados.size > maxDias) {
+            alert(`Atención: Has seleccionado ${diasSeleccionados.size} días, pero tu nuevo máximo es de ${maxDias}. Deberías desmarcar algunos.`);
+        }
+        actualizarContadores();
+    }
+
+    function actualizarContadores() {
+        const seleccionados = diasSeleccionados.size;
+        selectedCountSpan.textContent = seleccionados;
+        
+        const restantes = maxDias - seleccionados;
+        remainingCountSpan.textContent = restantes;
+        
+        // Cambiar color de los restantes si llega a 0
+        if (restantes === 0) {
+            remainingCountSpan.style.color = "#10b981"; 
+        } else if (restantes < 0) {
+            remainingCountSpan.style.color = "#ef4444";
+        } else {
+            remainingCountSpan.style.color = "#0369a1";
+        }
+    }
+
+    function renderCalendario() {
+        calendarContainer.innerHTML = '';
+
+        for (let mes = 0; mes < 12; mes++) {
+            const mesCard = document.createElement('div');
+            mesCard.className = 'month-card';
+
+            const titulo = document.createElement('h3');
+            titulo.className = 'month-name';
+            titulo.textContent = nombresMeses[mes];
+            mesCard.appendChild(titulo);
+
+            const daysGrid = document.createElement('div');
+            daysGrid.className = 'days-grid';
+
+            // Cabecera de los días (Lu, Ma, Mi...)
+            diasSemana.forEach(d => {
+                const dayName = document.createElement('div');
+                dayName.className = 'day-name';
+                dayName.textContent = d;
+                daysGrid.appendChild(dayName);
+            });
+
+            // Obtener primer día del mes y total de días
+            // En JS el mes empieza en 0. El día de la semana: 0 es Domingo, 1 Lunes...
+            const primerDiaFecha = new Date(YEAR, mes, 1);
+            let primerDiaSemana = primerDiaFecha.getDay(); 
+            // Ajustar para que Lunes sea 0 y Domingo sea 6
+            primerDiaSemana = primerDiaSemana === 0 ? 6 : primerDiaSemana - 1;
+
+            const totalDiasMes = new Date(YEAR, mes + 1, 0).getDate();
+
+            // Huecos vacíos antes del primer día del mes
+            for (let i = 0; i < primerDiaSemana; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'day empty';
+                daysGrid.appendChild(emptyDay);
+            }
+
+            // Crear los días del mes
+            for (let dia = 1; dia <= totalDiasMes; dia++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'day';
+                dayElement.textContent = dia;
+
+                // Formatear mes y día a 'MM-DD' para IDs y búsquedas
+                const mesFormateado = String(mes + 1).padStart(2, '0');
+                const diaFormateado = String(dia).padStart(2, '0');
+                const idDia = `${mesFormateado}-${diaFormateado}`;
+
+                // Verificar si es festivo nacional
+                if (festivos2026.includes(idDia)) {
+                    dayElement.classList.add('festivo');
+                    // Opcional: añade un tooltip con el ratón encima
+                    dayElement.title = "Festivo Nacional";
+                }
+
+                // Evento al hacer clic en el día
+                dayElement.addEventListener('click', () => toggleDiaVacacion(idDia, dayElement));
+
+                daysGrid.appendChild(dayElement);
+            }
+
+            mesCard.appendChild(daysGrid);
+            calendarContainer.appendChild(mesCard);
+        }
+    }
+
+    function toggleDiaVacacion(idDia, element) {
+        if (diasSeleccionados.has(idDia)) {
+            // Si ya estaba seleccionado, se quita
+            diasSeleccionados.delete(idDia);
+            element.classList.remove('vacacion');
+        } else {
+            // Si no estaba, se añade (comprobando el límite)
+            if (diasSeleccionados.size >= maxDias) {
+                alert(`¡Ya has alcanzado el límite máximo de ${maxDias} días de vacaciones!`);
+                return;
+            }
+            diasSeleccionados.add(idDia);
+            element.classList.add('vacacion');
+        }
+        actualizarContadores();
+    }
+
+    // Arrancar
+    init();
+</script>
+
+</body>
+</html>
